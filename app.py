@@ -20,8 +20,11 @@ class Flower(BaseModel):
 
 @app.post("/predict")
 def predict(f: Flower):
-    label = int(model.predict([list(f.model_dump().values())])[0])
-    return {"label": ["setosa", "versicolor", "virginica"][label], "model_version": VERSION}
+    names = ["setosa", "versicolor", "virginica"]
+    probs = model.predict_proba([list(f.model_dump().values())])[0]
+    return {"label": names[int(probs.argmax())],
+            "probabilities": dict(zip(names, probs.round(3).tolist())),
+            "model_version": VERSION}
 
 @app.get("/health")
 def health():
