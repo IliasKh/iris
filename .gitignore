@@ -1,0 +1,9 @@
+.venv
+__pycache__
+model.joblib
+coverage.xml
+.terraform
+*.tfstate*
+
+actions-runner/
+*.zip
