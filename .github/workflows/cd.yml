@@ -1,0 +1,35 @@
+name: cd
+on:
+  push: {branches: [main]}
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+  image:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA::7}"
+          docker build --build-arg MODEL_VERSION=${GITHUB_SHA::7} -t $IMAGE .
+          docker run -d -p 8000:8000 $IMAGE
+          curl --retry 20 --retry-delay 2 --retry-all-errors -f localhost:8000/health
+          curl -f -H "Content-Type: application/json" -d '{"sepal_length":5.1,"sepal_width":3.5,"petal_length":1.4,"petal_width":0.2}' localhost:8000/predict
+          docker push $IMAGE
+  deploy:
+    needs: image
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $image = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower()):$($env:GITHUB_SHA.Substring(0,7))"
+          (Get-Content k8s/app.yaml -Raw).Replace("IMAGE", $image) | kubectl --context k3d-iris apply -f -
+          kubectl --context k3d-iris rollout status deploy/iris --timeout=180s
+          if ($LASTEXITCODE) { exit 1 }
+          curl.exe --retry 10 --retry-all-errors -f http://localhost:8090/health
+

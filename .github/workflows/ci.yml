@@ -1,0 +1,14 @@
+name: ci
+on: [pull_request, workflow_call]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements-dev.txt && playwright install --with-deps chromium
+      - run: pytest --cov=. --cov-report=xml
+      - uses: SonarSource/sonarqube-scan-action@v5
+        env: {SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"}
