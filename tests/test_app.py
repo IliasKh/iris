@@ -13,3 +13,7 @@ def test_error_then_success():
 def test_health_and_page():
     assert client.get("/health").json()["status"] == "ok"
     assert "Identifier" in client.get("/").text
+
+def test_report():
+    from app import flower_report
+    assert flower_report(5, 2, 4, 1)["total_area"] == 14
