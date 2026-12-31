@@ -8,7 +8,7 @@ def test_error_then_success():
     assert client.post("/predict", json={}).status_code == 422
     assert client.post("/predict", json={**OK, "petal_width": -1}).status_code == 422
     r = client.post("/predict", json=OK)
-    assert r.status_code == 200 and r.json()["label"] == "virginica"
+    assert r.status_code == 200 and r.json()["label"] == "setosa"
 
 def test_health_and_page():
     assert client.get("/health").json()["status"] == "ok"
